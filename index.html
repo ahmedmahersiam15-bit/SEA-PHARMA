@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سى فارم ستور</title>
+<meta name="theme-color" content="#0d6efd">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="سى فارم">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:tahoma}
+body{background:#f5f5f5}
+.header{background:#0d6efd;color:white;padding:15px;display:flex;justify-content:space-between}
+.menu-btn{font-size:24px;background:none;border:none;color:white}
+.sidebar{position:fixed;top:0;right:-250px;width:250px;height:100%;background:white;box-shadow:-2px 0 10px rgba(0,0,0,0.2);transition:0.3s;z-index:1000}
+.sidebar.active{right:0}
+.sidebar a{display:block;padding:15px;color:#333;text-decoration:none;border-bottom:1px solid #eee}
+.content{padding:15px;padding-bottom:120px}
+.item{background:white;padding:12px;margin-bottom:10px;border-radius:8px;display:flex;justify-content:space-between}
+input,button{padding:10px;margin:5px 0;width:100%;border:1px solid #ddd;border-radius:8px}
+.btn{background:#0d6efd;color:white;border:none}
+.btn-green{background:#28a745}
+.qty-btn{background:#0d6efd;color:white;border:none;width:30px;height:30px;border-radius:50%}
+.cart{position:fixed;bottom:0;left:0;right:0;background:white;padding:15px;box-shadow:0 -2px 10px rgba(0,0,0,0.1)}
+table{width:100%;background:white;border-radius:8px}
+td,th{padding:8px;border-bottom:1px solid #eee;text-align:center}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <button class="menu-btn" onclick="toggleMenu()">☰</button>
+  <div>سى فارم ستور</div>
+  <div></div>
+</div>
+
+<div class="sidebar" id="sidebar">
+  <a href="#" onclick="showPage('home')">الرئيسية</a>
+  <a href="#" onclick="showPage('order')">طلب جديد</a>
+  <a href="#" onclick="showPage('products')">الاصناف</a>
+  <a href="#" onclick="showPage('customers')">العملاء</a>
+  <a href="#" onclick="showPage('admin')">اضافة بيانات</a>
+  <a href="#" onclick="showPage('account')">حسابي</a>
+  <a href="#">تسجيل خروج</a>
+</div>
+
+<div class="content" id="content"></div>
+
+<script>
+let products = JSON.parse(localStorage.getItem('products')) || [];
+let customers = JSON.parse(localStorage.getItem('customers')) || [];
+let cart = [];
+
+function toggleMenu(){document.getElementById('sidebar').classList.toggle('active')}
+
+function showPage(page){
+  toggleMenu();
+  let html = '';
+
+  if(page=='admin'){
+    html = `<h2>اضافة بيانات</h2>
+    <h3>اضافة صنف</h3>
+    <input id="pname" placeholder="اسم الصنف">
+    <input id="pprice" type="number" placeholder="السعر">
+    <button class="btn" onclick="addProduct()">حفظ الصنف</button>
+
+    <h3>اضافة عميل</h3>
+    <input id="cname" placeholder="اسم الصيدلية">
+    <input id="climit" type="number" placeholder="الحد الائتماني">
+    <input id="cbalance" type="number" placeholder="الرصيد الحالي">
+    <button class="btn" onclick="addCustomer()">حفظ العميل</button>`;
+  }
+
+  if(page=='products'){
+    html = `<h2>الاصناف</h2>`;
+    products.forEach((p,i)=> html += `<div class="item"><div>${p.name}</div><div>${p.price} ج</div></div>`);
+  }
+
+  if(page=='customers'){
+    html = `<h2>العملاء</h2><table><tr><th>الاسم</th><th>الحد</th><th>الرصيد</th></tr>`;
+    customers.forEach(c=> html += `<tr><td>${c.name}</td><td>${c.limit}</td><td>${c.balance}</td></tr>`);
+    html += `</table>`;
+  }
+
+  if(page=='order'){
+    html = `<h2>طلب جديد</h2>`;
+    products.forEach((p,i)=> html += `<div class="item"><div>${p.name} - ${p.price} ج</div><div><button class="qty-btn" onclick="addCart(${i})">+</button></div></div>`);
+    html += `<div class="cart"><b>الاجمالي: <span id="total">0</span> ج</b><br><small style="color:red">الحد الادنى: 1050 ج</small><br><button class="btn btn-green">ارسال الطلب</button></div>`;
+  }
+
+  if(page=='account'){
+    html = `<h2>حسابي</h2><p>اختار عميل من الادمن عشان يظهر بياناته</p>`;
+  }
+
+  if(page=='home'){ html = `<h2>اهلا بيك في سى فارم ستور</h2><p>من القايمة تقدر تضيف اصناف وعملاء وتبدأ تطلب</p>` }
+
+  document.getElementById('content').innerHTML = html;
+}
+
+function addProduct(){
+  let name = document.getElementById('pname').value;
+  let price = document.getElementById('pprice').value;
+  products.push({name,price});
+  localStorage.setItem('products',JSON.stringify(products));
+  alert('تم الحفظ'); showPage('products');
+}
+
+function addCustomer(){
+  let name = document.getElementById('cname').value;
+  let limit = document.getElementById('climit').value;
+  let balance = document.getElementById('cbalance').value;
+  customers.push({name,limit,balance});
+  localStorage.setItem('customers',JSON.stringify(customers));
+  alert('تم الحفظ'); showPage('customers');
+}
+
+function addCart(i){ cart.push(products[i]); calc(); }
+function calc(){ let t=0; cart.forEach(p=> t+=parseFloat(p.price)); document.getElementById('total').innerText=t; }
+
+showPage('home');
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('service-worker.js').catch(e=>console.log('SW error:',e));
+  });
+}
+</script>
+</body>
+</html>
